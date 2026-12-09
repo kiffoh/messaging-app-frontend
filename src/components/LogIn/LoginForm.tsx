@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import '../../assets/styles/global.css'
 import { Navigate, useNavigate } from 'react-router-dom';
 import styles from './login.module.css'
@@ -14,6 +14,18 @@ function LogIn() {
     const [error, setError] = useState<string | null>(null);
     const { user, signIn } = useAuth();
     const navigate = useNavigate();
+
+    useEffect(() => {
+        const fireWarmup = async () => {
+            try {
+                // Wakes up server early for UX improvement
+                await api.get('warmup');
+            } catch {
+                // Error swallowed
+            }
+        }
+        fireWarmup();
+    },[])
 
     const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
