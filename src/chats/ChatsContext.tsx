@@ -34,21 +34,22 @@ export function ChatsProvider({ userId, children }: { userId: number; children: 
 
     useEffect(() => {
         let ignore = false;
-        api.get<Chat[]>('/groups')
-            .then(response => {
+        async function loadChats() {
+            try {
+                const response = await api.get<Chat[]>('/groups');
                 if (ignore) return;
                 const loaded = response.data;
                 dispatch({ type: 'loaded', chats: loaded });
                 // Fixed once, here: a derived default would jump whenever a message
                 // moved another chat to the front.
                 setSelectedChatId(prev => prev ?? (loaded.find(c => c.messages.length > 0) ?? loaded[0])?.id ?? null);
-            })
-            .catch(() => {
+            } catch {
                 if (!ignore) setError("An error occurred when fetching the user's messages.");
-            })
-            .finally(() => {
+            } finally {
                 if (!ignore) setLoading(false);
-            });
+            }
+        }
+        loadChats();
         return () => {
             ignore = true;
         };

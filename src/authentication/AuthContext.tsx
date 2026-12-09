@@ -32,10 +32,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return;
         }
 
-        api.get<User>(`/users/${claims.id}`)
-            .then(response => { if (!cancelled) setUser(response.data); })
-            .catch(() => { /* a failed fetch counts as signed out */ })
-            .finally(() => { if (!cancelled) setLoading(false); });
+        async function loadUser(id: TokenClaims['id']) {
+            try {
+                const response = await api.get<User>(`/users/${id}`);
+                if (!cancelled) setUser(response.data);
+            } catch {
+                // a failed fetch counts as signed out
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        }
+        loadUser(claims.id);
 
         return () => { cancelled = true; };
     }, []);

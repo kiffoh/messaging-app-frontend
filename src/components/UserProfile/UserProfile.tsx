@@ -62,29 +62,36 @@ function UserProfile({ id, group }: UserProfileProps) {
     useEffect(() => {
         if (isOwnUser) return;
         let cancelled = false;
-        api.get<ProfileData>(`/${group ? 'groups' : 'users'}/${id}`)
-            .then(response => {
+        async function loadProfile() {
+            try {
+                const response = await api.get<ProfileData>(`/${group ? 'groups' : 'users'}/${id}`);
                 if (cancelled) return;
                 setProfile(response.data);
                 setDraft({ name: displayNameOf(response.data), bio: response.data.bio ?? '', photo: null });
-            })
-            .catch(error => {
+            } catch (error) {
                 if (cancelled) return;
                 const forbidden = axios.isAxiosError(error) && error.response?.status === 403;
                 setErrors({ general: group && forbidden ? 'You are not a member of this group.' : 'An unknown error occurred' });
-            })
-            .finally(() => { if (!cancelled) setLoading(false); });
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        }
+        loadProfile();
         return () => { cancelled = true; };
     }, [id, group, isOwnUser, setErrors]);
 
     useEffect(() => {
         if (group) return;
         let cancelled = false;
-        api.get<UserSummary[]>('/users')
-            .then(response => { if (!cancelled) setAllUsernames(response.data); })
-            .catch(() => {
+        async function loadUsernames() {
+            try {
+                const response = await api.get<UserSummary[]>('/users');
+                if (!cancelled) setAllUsernames(response.data);
+            } catch {
                 if (!cancelled) setErrors({ usernameRetrieval: 'An unknown error occurred when trying to fetch all usernames.' });
-            });
+            }
+        }
+        loadUsernames();
         return () => { cancelled = true; };
     }, [group, setErrors]);
 
